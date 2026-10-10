@@ -1,19 +1,44 @@
-// Prefer actual transcripts over duplicate catalog titles for the same lecture.
+// Turn raw chrome.storage.local records into the searchable library.
+
+export const COURSE_KEY_PREFIX = "course:";
+export const LECTURE_KEY_PREFIX = "lecture:";
+
+/** Storage key for one lecture's passages, e.g. "lecture:cs-410/BWexZ". */
+export function lectureKey(courseSlug, lectureId) {
+  return `${LECTURE_KEY_PREFIX}${courseSlug}/${lectureId}`;
+}
+
+/**
+ * Returns { courses: Map<slug, course>, passages, loadedLectures: Set<lectureKey> }.
+ * Module introductions come from the course outline, so they need no extra download.
+ */
 export function summarizeLibrary(records) {
-  const pages = Object.values(records).filter(value => value && Array.isArray(value.passages) && Array.isArray(value.lectures));
-  const transcriptUrls = new Set();
   const courses = new Map();
-  const uniquePassages = new Map();
-  for (const page of pages) {
-    courses.set(page.course, page.courseName);
-    if (page.type === "lecture" && page.passages.length > 0) transcriptUrls.add(page.url);
-  }
-  for (const page of pages) {
-    for (const passage of page.passages) {
-      if (passage.kind === "title" && transcriptUrls.has(passage.url)) continue;
-      uniquePassages.set(passage.id, passage);
+  const passages = [];
+  const loadedLectures = new Set();
+  for (const [key, value] of Object.entries(records)) {
+    if (key.startsWith(COURSE_KEY_PREFIX)) courses.set(value.slug, value);
+    if (key.startsWith(LECTURE_KEY_PREFIX)) {
+      loadedLectures.add(key);
+      for (const passage of value.passages) passages.push(passage);
     }
   }
-  const passages = Array.from(uniquePassages.values());
-  return { pages, courses, passages, transcriptUrls };
+  for (const course of courses.values()) {
+    for (const module of course.modules) {
+      if (!module.description) continue;
+      passages.push({
+        id: `${course.slug}/${module.id}#overview`,
+        course: course.slug,
+        courseName: course.name,
+        moduleId: module.id,
+        lesson: module.name + " · Overview",
+        text: module.description,
+        time: "",
+        seconds: null,
+        url: `https://www.coursera.org/learn/${course.slug}/home/module/${module.number}`,
+        kind: "overview"
+      });
+    }
+  }
+  return { courses, passages, loadedLectures };
 }

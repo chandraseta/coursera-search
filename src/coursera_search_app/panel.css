@@ -91,17 +91,6 @@ mark {
 .connection p { font-size: 11px; line-height: 1.7; color: #657d87; margin: 10px 0; }
 #operation-status[data-error="true"] { color: #a13c2f; }
 
-.index-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.index-actions button {
-  padding: 8px 10px;
-  border: 1px solid #b6cfcc;
-  border-radius: 6px;
-  background: #edf6f3;
-  color: #1e6863;
-  font-size: 11px;
-}
-.index-actions button:first-child { background: var(--teal); color: white; border-color: var(--teal); }
-
 #load-errors {
   max-height: 110px;
   overflow: auto;

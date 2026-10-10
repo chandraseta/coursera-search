@@ -1,64 +1,79 @@
-// Derive chapter membership from catalog links, including older saved indexes.
-export function scopedPassages(library, context, scope) {
-  if (!context) return [];
-  if (context.type === "dashboard") {
-    if (scope === "all") return library.passages;
-    return library.passages.filter(passage => passage.course === scope);
+// Pure logic: where the user is on Coursera, which passages a scope covers, and what still needs loading.
+import { lectureKey } from "./library.js";
+
+/**
+ * Read the active tab URL.
+ * Returns null outside Coursera, { type: "dashboard" } on non-course pages,
+ * or { type: "course", slug, itemId, moduleNumber } inside a course.
+ */
+export function parseCourseUrl(value) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
   }
-  const coursePassages = library.passages.filter(passage => passage.course === context.course);
-  if (scope === "course") return coursePassages;
-  const urls = new Set([context.url]);
-  if (context.moduleUrl) urls.add(context.moduleUrl);
-  for (const lecture of context.lectures || []) urls.add(lecture.url);
-  for (const page of library.pages) {
-    if (page.course !== context.course) continue;
-    if (context.moduleUrl && page.url === context.moduleUrl) {
-      for (const lecture of page.lectures) urls.add(lecture.url);
-    }
-  }
-  return coursePassages.filter(passage => urls.has(passage.url));
+  if (url.origin !== "https://www.coursera.org") return null;
+  const parts = url.pathname.split("/").filter(Boolean);
+  if (parts[0] !== "learn" || !parts[1]) return { type: "dashboard" };
+  const location = { type: "course", slug: parts[1], itemId: "", moduleNumber: 0 };
+  // /learn/<slug>/home/module/<N>
+  if (parts[2] === "home" && parts[3] === "module") location.moduleNumber = Number(parts[4]) || 0;
+  // /learn/<slug>/<lecture|supplement|quiz|...>/<itemId>/<item-slug>
+  if (parts[2] && parts[2] !== "home" && parts[3]) location.itemId = parts[3];
+  return location;
 }
 
-export function scopeOptions(context, courses) {
-  if (!context) return [];
-  if (context.type === "dashboard") {
-    const available = new Map(courses);
-    for (const [id, name] of context.courses || []) {
-      if (!available.has(id)) available.set(id, name);
-    }
-    return [{ value: "all", label: "All courses" }, ...Array.from(available, ([value, label]) => ({ value, label }))];
+/** The module the user is looking at, or "" when the page belongs to no single module. */
+export function currentModuleId(location, course) {
+  if (!location || location.type !== "course" || !course) return "";
+  if (location.moduleNumber > 0) {
+    const module = course.modules[location.moduleNumber - 1];
+    if (module) return module.id;
   }
+  if (location.itemId && course.itemModules[location.itemId]) return course.itemModules[location.itemId];
+  return "";
+}
+
+export function scopeOptions(location, course, moduleId, courses) {
+  if (!location) return [];
+  if (location.type === "dashboard") {
+    const options = [{ value: "all", label: "All loaded courses" }];
+    for (const loadedCourse of courses.values()) options.push({ value: loadedCourse.slug, label: loadedCourse.name });
+    return options;
+  }
+  if (!course) return [];
   const options = [];
-  if (context.moduleUrl || context.type === "lecture") {
-    options.push({ value: "chapter", label: "Current chapter · " + (context.moduleName || context.title) });
-  }
-  options.push({ value: "course", label: "Entire course · " + context.courseName });
+  const module = course.modules.find(item => item.id === moduleId);
+  if (module) options.push({ value: "chapter", label: "Current chapter · " + module.name });
+  options.push({ value: "course", label: "Entire course · " + course.name });
   return options;
 }
 
-// Scope changes drive automatic loading; there is no separate indexing workflow.
-export function resourceQueue(context, scope, pages) {
-  if (!context || context.type === "dashboard") return [];
-  const queue = new Map();
-  const catalogs = [];
-  if (context.type === "catalog") catalogs.push(context);
-  if (context.moduleUrl && context.moduleUrl !== context.url) queue.set(context.moduleUrl, { url: context.moduleUrl, title: context.moduleName });
-  for (const page of pages) {
-    if (page.course !== context.course || page.type !== "catalog") continue;
-    if (scope === "course" || page.url === context.moduleUrl) catalogs.push(page);
+export function scopedPassages(passages, location, moduleId, scope) {
+  if (!location) return [];
+  if (location.type === "dashboard") {
+    if (scope === "all") return passages;
+    return passages.filter(passage => passage.course === scope);
   }
-  if (scope === "course") {
-    for (const page of [context, ...catalogs]) {
-      for (const module of page.modules || []) queue.set(module.url, module);
+  const coursePassages = passages.filter(passage => passage.course === location.slug);
+  if (scope !== "chapter") return coursePassages;
+  return coursePassages.filter(passage => passage.moduleId === moduleId);
+}
+
+/**
+ * Lectures whose transcripts are not saved yet, current chapter first.
+ * Returns [{ module, lecture }]; lectures in `failed` wait for an explicit retry.
+ */
+export function missingLectures(course, moduleId, loadedLectures, failed) {
+  const current = [];
+  const others = [];
+  for (const module of course.modules) {
+    for (const lecture of module.lectures) {
+      if (loadedLectures.has(lectureKey(course.slug, lecture.id)) || failed.has(lecture.id)) continue;
+      if (module.id === moduleId) current.push({ module, lecture });
+      else others.push({ module, lecture });
     }
   }
-  for (const page of [context, ...catalogs]) {
-    for (const lecture of page.lectures || []) queue.set(lecture.url, lecture);
-  }
-  queue.delete(context.url);
-  for (const page of pages) {
-    if (page.type === "lecture" && page.passages.length > 0) queue.delete(page.url);
-    if (page.type === "catalog" && page.moduleUrl && page.passages.length > 0) queue.delete(page.url);
-  }
-  return Array.from(queue.values());
+  return current.concat(others);
 }

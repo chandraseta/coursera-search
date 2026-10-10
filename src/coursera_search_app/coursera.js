@@ -1,163 +1,154 @@
-// Self-contained functions injected into Coursera tabs by chrome.scripting.
-export function extractCoursePage() {
-  const match = location.pathname.match(/^\/learn\/([^/]+)(?:\/(home|lecture|supplement)\/)?/);
-  if (!match) {
-    const courses = new Map();
-    for (const link of document.querySelectorAll('a[href*="/learn/"]')) {
-      const url = new URL(link.href, location.href);
-      const courseMatch = url.pathname.match(/^\/learn\/([^/]+)/);
-      if (url.origin !== location.origin || !courseMatch) continue;
-      const name = link.textContent.replace(/\s+/g, " ").trim();
-      if (name) courses.set(courseMatch[1], name);
-    }
-    return { type: "dashboard", url: location.origin + location.pathname, courses: Array.from(courses) };
-  }
-  const course = match[1];
-  const pageUrl = location.origin + location.pathname;
-  let courseName = course;
-  const homeLink = document.querySelector(`a[href^="/learn/${course}/home/"]`);
-  const courseHeading = document.querySelector("h2");
-  if (match[2] === "lecture" && homeLink) courseName = homeLink.textContent.trim();
-  if (match[2] === "home" && courseHeading) courseName = courseHeading.textContent.trim();
-  if (courseName === course && document.querySelector("h1")) courseName = document.querySelector("h1").textContent.trim();
-  let moduleName = "";
-  let moduleUrl = "";
-  let lectureRoot = document.querySelector('main, [role="main"]') || document;
+// Everything that talks to Coursera: its internal JSON APIs, WebVTT parsing and the player seek helper.
+// These endpoints are undocumented; when Coursera changes them, this is the only file to update.
+
+// ---------- Constants ----------
+const ORIGIN = "https://www.coursera.org";
+// Close a passage at the first sentence end after this many characters...
+const PASSAGE_TARGET_LENGTH = 250;
+// ...or force a break here when the speaker never ends a sentence.
+const PASSAGE_MAX_LENGTH = 500;
+const SENTENCE_END = /[.!?]["')\]]?$/;
+// Non-speech cues such as [SOUND] or [MUSIC] carry no searchable content.
+const SOUND_TAG = /\[[A-Z ]+\]/g;
+const TRANSCRIPT_LANGUAGE = "en";
+
+async function getJson(path, parameters) {
+  const url = new URL(path, ORIGIN);
+  url.search = new URLSearchParams(parameters).toString();
+  const response = await fetch(url, { credentials: "include" });
+  if (!response.ok) throw new Error(`Coursera returned ${response.status} for ${url.pathname}`);
+  return response.json();
+}
+
+/**
+ * Read a course's name and outline.
+ * Returns { slug, id, name, modules: [{ id, number, name, description, lectures }], itemModules }.
+ * `itemModules` maps every item id (lectures, readings, quizzes) to its module id.
+ */
+export async function fetchCourse(slug) {
+  const courseData = await getJson("/api/onDemandCourses.v1", { q: "slug", slug, fields: "name,slug" });
+  const courseInfo = courseData.elements[0];
+  if (!courseInfo) throw new Error(`Course "${slug}" was not found. Check your Coursera login.`);
+  const materials = await getJson("/api/onDemandCourseMaterials.v2/", {
+    q: "slug",
+    slug,
+    includes: "modules,items",
+    fields: "moduleIds,onDemandCourseMaterialModules.v1(name,description),onDemandCourseMaterialItems.v2(name,slug,contentSummary,moduleId)"
+  });
+
+  // moduleIds is ordered the same way as the /home/module/N pages.
+  const moduleDetails = new Map();
+  for (const module of materials.linked["onDemandCourseMaterialModules.v1"]) moduleDetails.set(module.id, module);
   const modules = [];
-  for (const link of document.querySelectorAll(`a[href*="/learn/${course}/home/module/"]`)) {
-    const url = new URL(link.href, location.href);
-    if (!modules.some(item => item.url === url.origin + url.pathname)) {
-      modules.push({ url: url.origin + url.pathname, title: link.textContent.replace(/\s+/g, " ").trim() });
+  const modulesById = new Map();
+  for (const [index, moduleId] of materials.elements[0].moduleIds.entries()) {
+    const details = moduleDetails.get(moduleId);
+    const module = { id: moduleId, number: index + 1, name: details.name, description: details.description || "", lectures: [] };
+    modules.push(module);
+    modulesById.set(moduleId, module);
+  }
+
+  const itemModules = {};
+  for (const item of materials.linked["onDemandCourseMaterialItems.v2"]) {
+    itemModules[item.id] = item.moduleId;
+    if (item.contentSummary?.typeName !== "lecture") continue;
+    const module = modulesById.get(item.moduleId);
+    if (!module) continue;
+    module.lectures.push({ id: item.id, name: item.name, url: `${ORIGIN}/learn/${slug}/lecture/${item.id}/${item.slug}` });
+  }
+
+  console.info("Course outline fetched", { slug, modules: modules.length });
+  return { slug, id: courseInfo.id, name: courseInfo.name, modules, itemModules, fetchedAt: new Date().toISOString() };
+}
+
+/** Convert "00:01:02.345" (or "01:02.345") to whole seconds. */
+function parseTimestamp(value) {
+  let seconds = 0;
+  for (const part of value.split(":")) seconds = seconds * 60 + Number(part);
+  return Math.floor(seconds);
+}
+
+/** Display seconds as m:ss or h:mm:ss, matching Coursera's transcript labels. */
+export function formatTime(totalSeconds) {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = String(totalSeconds % 60).padStart(2, "0");
+  if (hours > 0) return `${hours}:${String(minutes).padStart(2, "0")}:${seconds}`;
+  return `${minutes}:${seconds}`;
+}
+
+/** Parse WebVTT text into [{ seconds, text }], skipping non-speech cues. */
+export function parseVtt(vttText) {
+  const cues = [];
+  for (const block of vttText.replace(/\r/g, "").split(/\n{2,}/)) {
+    const lines = block.split("\n");
+    const timingIndex = lines.findIndex(line => line.includes("-->"));
+    if (timingIndex < 0) continue;
+    const start = lines[timingIndex].split("-->")[0].trim();
+    const text = lines.slice(timingIndex + 1).join(" ").replace(SOUND_TAG, "").replace(/\s+/g, " ").trim();
+    if (!text) continue;
+    cues.push({ seconds: parseTimestamp(start), text });
+  }
+  return cues;
+}
+
+/**
+ * Merge short cues into searchable passages of a few sentences.
+ * Each passage starts at a cue boundary, so its timestamp is the start of its first sentence.
+ */
+export function groupCues(cues) {
+  const groups = [];
+  let current = null;
+  for (const cue of cues) {
+    if (!current) current = { seconds: cue.seconds, text: cue.text };
+    else current.text += " " + cue.text;
+    const longEnough = current.text.length >= PASSAGE_TARGET_LENGTH && SENTENCE_END.test(current.text);
+    if (longEnough || current.text.length >= PASSAGE_MAX_LENGTH) {
+      groups.push(current);
+      current = null;
     }
   }
-  if (/\/home\/module\//.test(location.pathname)) {
-    moduleName = document.querySelector('main h2, [role="main"] h2')?.textContent.trim() || "";
-    moduleUrl = pageUrl;
+  if (current) groups.push(current);
+  return groups;
+}
+
+/**
+ * Download one lecture's English transcript and turn it into search passages.
+ * A lecture without an English transcript returns an empty list.
+ */
+export async function fetchTranscript(course, module, lecture) {
+  const data = await getJson(`/api/onDemandLectureVideos.v1/${course.id}~${lecture.id}`, {
+    includes: "video",
+    fields: "onDemandVideos.v1(subtitlesVtt)"
+  });
+  const videos = data.linked?.["onDemandVideos.v1"] || [];
+  const vttPath = videos[0]?.subtitlesVtt?.[TRANSCRIPT_LANGUAGE];
+  if (!vttPath) {
+    console.info("No English transcript", { lecture: lecture.name });
+    return [];
   }
-  if (match[2] === "lecture") {
-    const currentLink = Array.from(document.querySelectorAll('a[href*="/lecture/"]')).find(link => new URL(link.href, location.href).pathname === location.pathname);
-    const region = currentLink?.closest('[role="region"][aria-labelledby]');
-    if (region) {
-      lectureRoot = region;
-      const heading = document.getElementById(region.getAttribute("aria-labelledby"));
-      moduleName = heading?.textContent.trim() || "";
-      // Coursera's outline orders module headers in the same order as home/module/N.
-      const headers = Array.from(document.querySelectorAll('h3 button[aria-expanded]'));
-      const position = headers.indexOf(heading);
-      if (position >= 0) moduleUrl = location.origin + `/learn/${course}/home/module/${position + 1}`;
-    } else {
-      // Never interpret the entire course outline as the current chapter.
-      lectureRoot = document.createElement("div");
-    }
-  }
-  const links = new Map();
-  for (const link of lectureRoot.querySelectorAll('a[href*="/lecture/"]')) {
-    const url = new URL(link.href, location.href);
-    if (url.origin !== location.origin || !url.pathname.startsWith(`/learn/${course}/lecture/`)) continue;
-    let title = link.textContent.replace(/\s+/g, " ").trim();
-    const label = link.getAttribute("aria-label");
-    if (label) title = label.replace(/^selected link,\s*/i, "").replace(/^Video,\s*/i, "").replace(/,\s*(Completed|Not started|In progress).*$/i, "");
-    links.set(url.origin + url.pathname, { url: url.origin + url.pathname, title });
-  }
+  const response = await fetch(new URL(vttPath, ORIGIN), { credentials: "include" });
+  if (!response.ok) throw new Error(`Transcript download returned ${response.status}`);
+
   const passages = [];
-  if (match[2] === "lecture") {
-    const lesson = document.querySelector("h1")?.textContent.trim();
-    if (!lesson) throw new Error("The lecture has not loaded. Sign in, then try again.");
-    for (const paragraph of document.querySelectorAll(".rc-Paragraph")) {
-      const cues = paragraph.querySelectorAll("[data-cue-index]");
-      if (cues.length === 0) continue;
-      const parts = [];
-      for (const cue of cues) parts.push(cue.textContent.replace(/\u200b/g, "").trim());
-      const text = parts.join(" ").replace(/\s+/g, " ").trim();
-      const timeText = paragraph.querySelector("button.timestamp")?.textContent || "";
-      const timeMatch = timeText.match(/\d+:\d{2}(?::\d{2})?\s*$/);
-      let time = "";
-      let seconds = null;
-      if (timeMatch) {
-        time = timeMatch[0].trim();
-        seconds = 0;
-        for (const part of time.split(":")) seconds = seconds * 60 + Number(part);
-      }
-      if (!text) continue;
-      passages.push({ id: pageUrl + "#cue-" + cues[0].getAttribute("data-cue-index"), course, courseName, lesson, text, time, seconds, url: pageUrl, kind: "transcript", tags: ["Transcript"] });
-    }
-    return { url: pageUrl, course, courseName, moduleName, moduleUrl, modules, title: lesson, type: "lecture", passages, lectures: Array.from(links.values()), indexedAt: new Date().toISOString() };
+  for (const [index, group] of groupCues(parseVtt(await response.text())).entries()) {
+    passages.push({
+      id: `${lecture.url}#p${index}`,
+      course: course.slug,
+      courseName: course.name,
+      moduleId: module.id,
+      lesson: lecture.name,
+      text: group.text,
+      time: formatTime(group.seconds),
+      seconds: group.seconds,
+      url: lecture.url,
+      kind: "transcript"
+    });
   }
-  // Catalog entries are title-only results, never represented as transcripts.
-  for (const link of links.values()) {
-    passages.push({ id: link.url + "#title", course, courseName, lesson: link.title, text: link.title, time: "", seconds: null, url: link.url, kind: "title", tags: ["Lecture title"] });
-  }
-  const title = document.querySelector("main h2, [role=main] h2")?.textContent.trim() || document.title;
-  // Index the instructor's visible module introduction, not progress or grades.
-  // This is page text: keep it separate from lecture titles and transcripts.
-  const main = document.querySelector('main, [role="main"]');
-  if (main) {
-    let overviewIndex = 0;
-    for (const introduction of main.querySelectorAll('[data-testid="instructor-note-body"]')) {
-      if (introduction.getClientRects().length === 0) continue;
-      const text = introduction.innerText.replace(/\s+/g, " ").trim();
-      if (!text) continue;
-      passages.push({
-        id: pageUrl + "#overview-" + overviewIndex,
-        course, courseName, lesson: title + " · Overview", text,
-        time: "", seconds: null, url: pageUrl, kind: "overview", tags: ["Page overview"]
-      });
-      overviewIndex += 1;
-    }
-  }
-  return { url: pageUrl, course, courseName, moduleName, moduleUrl, modules, title, type: "catalog", passages, lectures: Array.from(links.values()), indexedAt: new Date().toISOString() };
+  return passages;
 }
 
-export async function prepareCoursePage(options = {}) {
-  const deadline = Date.now() + 40000;
-  const lecture = location.pathname.includes("/lecture/");
-  let transcriptRequested = false;
-  let expanded = false;
-  let stableLinks = -1;
-  let stableSince = Date.now();
-  while (Date.now() < deadline) {
-    if (lecture) {
-      const video = document.querySelector("video");
-      if (video && options.background) video.pause();
-      if (document.querySelector(".rc-Paragraph [data-cue-index]")) return;
-      const toggle = document.querySelector('[data-testid="item-tool-panel-button-transcript"]');
-      if (toggle && toggle.getAttribute("aria-pressed") !== "true" && !transcriptRequested) {
-        toggle.click();
-        transcriptRequested = true;
-      }
-    } else {
-      // Expand lesson groups only, excluding quizzes and assignments.
-      for (const button of document.querySelectorAll('main button[aria-expanded="false"], [role="main"] button[aria-expanded="false"]')) {
-        if (/lessons|lectures|videos/i.test(button.textContent)) { button.click(); expanded = true; }
-      }
-      const count = document.querySelectorAll('a[href*="/lecture/"]').length;
-      if (count !== stableLinks) { stableLinks = count; stableSince = Date.now(); }
-      if (count > 0 && Date.now() - stableSince > 1600) return;
-      if (!expanded && document.querySelector('main, [role="main"]') && Date.now() - stableSince > 4000) return;
-    }
-    await new Promise(resolve => setTimeout(resolve, 350));
-  }
-  if (lecture) throw new Error("The transcript did not become available within 40 seconds.");
-  throw new Error("The course page did not load. Check your Coursera login and retry.");
-}
-
-// Called when the panel follows an active page. Do not pause the user's video.
-export function revealCourseMaterial() {
-  let revealed = false;
-  if (location.pathname.includes("/home/")) {
-    for (const button of document.querySelectorAll('main button[aria-expanded="false"], [role="main"] button[aria-expanded="false"]')) {
-      if (/lessons|lectures|videos/i.test(button.textContent)) { button.click(); revealed = true; }
-    }
-    if (document.querySelector('main a[href*="/lecture/"], [role="main"] a[href*="/lecture/"]')) revealed = true;
-  }
-  if (location.pathname.includes("/lecture/") && !document.querySelector('.rc-Paragraph [data-cue-index]')) {
-    const toggle = document.querySelector('[data-testid="item-tool-panel-button-transcript"]');
-    if (toggle && toggle.getAttribute("aria-checked") !== "true" && toggle.getAttribute("aria-pressed") !== "true") { toggle.click(); revealed = true; }
-  }
-  if (document.querySelector('.rc-Paragraph [data-cue-index]')) revealed = true;
-  return revealed;
-}
-
+// Injected into a freshly opened lecture tab by chrome.scripting; must stay self-contained.
 export async function seekToPassage(seconds) {
   const deadline = Date.now() + 15000;
   while (Date.now() < deadline) {

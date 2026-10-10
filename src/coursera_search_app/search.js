@@ -96,8 +96,7 @@ export function createPassageSearch(passages) {
         if (phraseRequired && !exactPhrase) continue;
         results.push({
           ...passage, score: match.score, exactPhrase, matchedTerms: match.terms,
-          snippet: preview(passage.text, query, match.terms),
-          timestampKind: passage.timestampKind || "paragraph"
+          snippet: preview(passage.text, query, match.terms)
         });
       }
       // Prefer a consecutive phrase, then use MiniSearch's ranking.

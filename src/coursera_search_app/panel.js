@@ -1,40 +1,42 @@
 import { createPassageSearch, tokenize } from "./search.js";
-import { summarizeLibrary } from "./library.js";
-import { scopedPassages, scopeOptions, resourceQueue } from "./context.js";
+import { COURSE_KEY_PREFIX, lectureKey, summarizeLibrary } from "./library.js";
+import { currentModuleId, missingLectures, parseCourseUrl, scopedPassages, scopeOptions } from "./context.js";
+import { fetchCourse, fetchTranscript, seekToPassage } from "./coursera.js";
+
+// ---------- Constants ----------
+// Parallel transcript downloads; enough to finish a course in seconds without hammering Coursera.
+const LOAD_CONCURRENCY = 4;
+// Batch the burst of storage writes during loading into one index rebuild.
+const LIBRARY_RELOAD_DELAY_MS = 400;
+const TAB_LOAD_TIMEOUT_MS = 25000;
+const MAX_RESULTS = 80;
 
 const query = document.querySelector("#query");
 const scope = document.querySelector("#scope");
 const results = document.querySelector("#results");
 const status = document.querySelector("#operation-status");
-const pause = document.querySelector("#pause-loading");
 const extensionAvailable = Boolean(globalThis.chrome?.runtime?.id);
 let library = summarizeLibrary({});
 let searchIndex = createPassageSearch([]);
 let corpusSignature = "";
-const sessionId = crypto.randomUUID();
-let panelPort;
-let closed = false;
-let pollTimer;
-let loadComplete = false;
-let readEpoch = 0;
-let context = null;
 let windowId;
-let contextKey = "";
-let loadingResource = false;
-let refreshing = false;
-let paused = false;
-let contextLoading = true;
-const failedResources = new Set();
+// Where the active tab is: null, { type: "dashboard" } or { type: "course", slug, ... }.
+let pageContext = null;
+let course = null;
+let moduleId = "";
+let connecting = true;
+let contextError = "";
+// Bumped on every page change so a slow, outdated refresh cannot overwrite a newer one.
+let contextVersion = 0;
+// { slug, done, total } while transcripts download, otherwise null.
+let loading = null;
+const failedLectures = new Map();
+const courseRequests = new Map();
+let reloadTimer;
 
 function setStatus(text, error = false) {
   status.textContent = text;
   status.dataset.error = String(error);
-}
-
-async function command(type, values = {}) {
-  const response = await chrome.runtime.sendMessage({ type, windowId, sessionId, ...values });
-  if (!response?.ok) throw new Error(response?.error || "The extension disconnected. Reload it and reopen this panel.");
-  return response.result;
 }
 
 function highlight(element, text, terms) {
@@ -47,12 +49,31 @@ function highlight(element, text, terms) {
   }
 }
 
+async function waitForTabComplete(tabId) {
+  const deadline = Date.now() + TAB_LOAD_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const tab = await chrome.tabs.get(tabId);
+    if (tab.status === "complete") return;
+    await new Promise(resolve => setTimeout(resolve, 300));
+  }
+  throw new Error("The lecture tab took too long to load.");
+}
+
+/** Open the source lecture in a new tab and, for transcripts, move the player to the passage. */
+async function openPassage(passage) {
+  const tab = await chrome.tabs.create({ url: passage.url, active: true });
+  if (!Number.isFinite(passage.seconds)) return false;
+  await waitForTabComplete(tab.id);
+  const [injection] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: seekToPassage, args: [passage.seconds] });
+  return injection.result.positioned;
+}
+
 function renderResults() {
   results.replaceChildren();
   const queryText = query.value.trim();
   // An empty query is the start state, not a request to list the library.
   let matches = [];
-  const available = scopedPassages(library, context, scope.value);
+  const available = scopedPassages(library.passages, pageContext, moduleId, scope.value);
   if (queryText) matches = searchIndex.search(queryText, "all", new Set(available.map(passage => passage.id)));
   let resultLabel = `${matches.length} results`;
   if (matches.length === 1) resultLabel = "1 result";
@@ -75,26 +96,25 @@ function renderResults() {
       heading.textContent = "Search your course material";
       explanation.textContent = "Enter a keyword above to find matching passages in your indexed course material.";
     }
-    if (queryText && (contextLoading || loadingResource)) {
+    if (queryText && (connecting || loading)) {
       heading.textContent = "Searching while material loads";
       explanation.textContent = "Results will appear automatically as course text becomes available.";
     }
-    if (!context) {
+    if (!pageContext) {
       heading.textContent = "Open your course on Coursera";
       explanation.textContent = "The panel follows your active Coursera page and reads its course material automatically.";
-      if (contextLoading) heading.textContent = "Connecting to your course…";
+      if (connecting) heading.textContent = "Connecting to your course…";
     }
     empty.append(heading, explanation);
     results.append(empty);
   }
-  for (const passage of matches.slice(0, 80)) {
+  for (const passage of matches.slice(0, MAX_RESULTS)) {
     const card = document.createElement("article");
     card.className = "result-card";
     const meta = document.createElement("div");
     meta.className = "result-meta";
     meta.textContent = passage.courseName;
     if (passage.time) meta.textContent += " · " + passage.time;
-    if (passage.time && passage.timestampKind === "paragraph") meta.textContent += " · Paragraph start";
     const matchedTerms = new Set(passage.matchedTerms || terms);
     const heading = document.createElement("h3");
     highlight(heading, passage.lesson, terms);
@@ -105,8 +125,7 @@ function renderResults() {
     tags.className = "result-tags";
     const label = document.createElement("span");
     label.textContent = "Transcript";
-    if (passage.kind === "title") label.textContent = "Title only · transcript not indexed";
-    if (passage.kind === "overview") label.textContent = "Page overview";
+    if (passage.kind === "overview") label.textContent = "Module overview";
     tags.append(label);
     const actions = document.createElement("div");
     actions.className = "passage-actions";
@@ -116,19 +135,18 @@ function renderResults() {
     open.target = "_blank";
     open.rel = "noopener";
     open.textContent = "Open lecture ↗";
-    if (passage.kind === "overview") open.textContent = "Open course page ↗";
+    if (passage.kind === "overview") open.textContent = "Open module ↗";
     if (Number.isFinite(passage.seconds)) open.textContent = "Open at " + passage.time + " ↗";
-    if (Number.isFinite(passage.seconds) && passage.timestampKind === "paragraph") open.textContent = "Paragraph at " + passage.time + " ↗";
     open.addEventListener("click", async event => {
       if (!extensionAvailable) return;
       event.preventDefault();
       setStatus("Opening the source page…");
       try {
-        const result = await command("OPEN_PASSAGE", { url: passage.url, seconds: passage.seconds });
+        const positioned = await openPassage(passage);
         let message = "Source page opened.";
         if (Number.isFinite(passage.seconds)) {
           message = "Lecture opened. If the player is not ready, use the transcript timestamp " + passage.time + ".";
-          if (result.positioned) message = "Player positioned at " + passage.time + ". Press Play when ready.";
+          if (positioned) message = "Player positioned at " + passage.time + ". Press Play when ready.";
         }
         setStatus(message);
       } catch (error) { setStatus(error.message, true); }
@@ -147,45 +165,69 @@ function renderResults() {
     card.append(meta, heading, excerpt, tags, actions, detail);
     results.append(card);
   }
-  if (matches.length > 80) {
+  if (matches.length > MAX_RESULTS) {
     const note = document.createElement("p");
-    note.textContent = "Showing the first 80 results. Refine your query to narrow them down.";
+    note.textContent = `Showing the first ${MAX_RESULTS} results. Refine your query to narrow them down.`;
     results.append(note);
   }
 }
 
-function updateLoadingState() {
-  pause.hidden = !context || (loadComplete && !paused && !loadingResource) || (context.type === "dashboard" && scope.value === "all");
-  pause.textContent = "Stop loading";
-  if (paused) pause.textContent = "Resume loading";
+function renderFailures() {
+  const list = document.querySelector("#error-list");
+  list.replaceChildren();
+  for (const failure of failedLectures.values()) {
+    const item = document.createElement("li");
+    item.textContent = failure.name + ": " + failure.message;
+    list.append(item);
+  }
+  document.querySelector("#load-errors").hidden = failedLectures.size === 0;
+}
+
+/** Badge and status line; the most specific state wins. */
+function updateStatus() {
   const badge = document.querySelector(".live-badge");
-  if (badge.textContent === "CAPTURED DATA") return;
   badge.textContent = "READY";
-  if (contextLoading) badge.textContent = "CONNECTING";
-  if (loadingResource) badge.textContent = "LOADING";
-  if (paused) badge.textContent = "PAUSED";
+  if (connecting) badge.textContent = "CONNECTING";
+  if (loading) badge.textContent = "LOADING";
+  renderFailures();
+
+  let message = "Up to date with the available course text. Search anytime.";
+  let error = false;
+  if (failedLectures.size > 0) {
+    message = "Some transcripts could not be loaded. Available text is searchable; see details below.";
+    error = true;
+  }
+  if (loading) message = `Loading transcripts… ${loading.done}/${loading.total} lectures. Results update automatically.`;
+  if (pageContext?.type === "dashboard") message = "Search courses you have opened before. Open a course page to load a new one.";
+  if (!pageContext) message = "Open a Coursera course to connect automatically.";
+  if (contextError) {
+    message = contextError;
+    error = true;
+  }
+  if (connecting) message = "Reading your active Coursera page…";
+  setStatus(message, error);
 }
 
 // Follow the active course instead of restoring a stale lecture list from storage.
 function renderLibrary() {
   const selected = scope.value;
-  const options = scopeOptions(context, library.courses);
+  const options = scopeOptions(pageContext, course, moduleId, library.courses);
   scope.replaceChildren();
   for (const option of options) scope.add(new Option(option.label, option.value));
   if (options.some(option => option.value === selected)) scope.value = selected;
   scope.disabled = options.length === 0;
   query.placeholder = "Search this chapter…";
   if (scope.value === "course") query.placeholder = "Search this course…";
-  if (context?.type === "dashboard") query.placeholder = "Search your courses…";
+  if (pageContext?.type === "dashboard") query.placeholder = "Search your courses…";
   let heading = "Your courses";
-  if (context && context.type !== "dashboard") heading = context.courseName;
+  if (course) heading = course.name;
   document.querySelector("#course-heading").textContent = heading;
-  const available = scopedPassages(library, context, scope.value);
+  const available = scopedPassages(library.passages, pageContext, moduleId, scope.value);
   const transcripts = available.filter(passage => passage.kind === "transcript");
   const lectures = new Set(transcripts.map(passage => passage.url));
   const overviews = available.filter(passage => passage.kind === "overview");
-  document.querySelector("#coverage").textContent = lectures.size + " lectures · " + transcripts.length + " transcript passages · " + overviews.length + " page overviews in this scope";
-  updateLoadingState();
+  document.querySelector("#coverage").textContent = lectures.size + " lectures · " + transcripts.length + " transcript passages · " + overviews.length + " module overviews in this scope";
+  updateStatus();
   renderResults();
 }
 
@@ -199,158 +241,122 @@ async function loadLibrary() {
   renderLibrary();
 }
 
-async function loadNextResource() {
-  if (closed || loadingResource || paused || !context) return;
-  let source = context;
-  let resourceScope = scope.value;
-  // A course selected on the dashboard loads automatically as well.
-  if (context.type === "dashboard") {
-    if (scope.value === "all") return;
-    source = library.pages.find(page => page.course === scope.value && page.type === "catalog");
-    if (!source) source = { course: scope.value, type: "catalog", url: "", lectures: [], modules: [{ url: "https://www.coursera.org/learn/" + scope.value + "/home/welcome", title: scope.selectedOptions[0].textContent }] };
-    resourceScope = "course";
-  }
-  const queue = resourceQueue(source, resourceScope, library.pages).filter(item => !failedResources.has(item.url));
-  if (queue.length === 0) {
-    loadComplete = true;
-    await command("CLOSE_READER");
-    let message = "Up to date with the available course text. Search anytime.";
-    if (failedResources.size > 0) message = "Some course pages could not be loaded. Available text is searchable; see details below.";
-    setStatus(message, failedResources.size > 0);
-    updateLoadingState();
-    return;
-  }
-  const next = queue[0];
-  const epoch = readEpoch;
-  loadComplete = false;
-  loadingResource = true;
-  updateLoadingState();
-  setStatus("Loading " + next.title + "… Search results update automatically.");
-  renderResults();
+function scheduleLibraryReload() {
+  clearTimeout(reloadTimer);
+  reloadTimer = setTimeout(() => loadLibrary().catch(error => setStatus(error.message, true)), LIBRARY_RELOAD_DELAY_MS);
+}
+
+async function downloadCourse(slug) {
   try {
-    await command("READ_RESOURCE", { url: next.url });
-    await loadLibrary();
+    const fresh = await fetchCourse(slug);
+    await chrome.storage.local.set({ [COURSE_KEY_PREFIX + slug]: fresh });
+    return fresh;
   } catch (error) {
-    if (closed || paused || epoch !== readEpoch) return;
-    paused = true;
-    await command("STOP_LOADING");
-    failedResources.add(next.url);
-    const item = document.createElement("li");
-    item.textContent = next.title + ": " + error.message;
-    document.querySelector("#error-list").append(item);
-    document.querySelector("#load-errors").hidden = false;
-    console.warn("Course resource failed", error.message);
-    setStatus("Loading stopped: " + error.message, true);
-  } finally {
-    loadingResource = false;
-    updateLoadingState();
-    renderResults();
+    // Forget the failed request so the next page change retries it.
+    courseRequests.delete(slug);
+    throw error;
   }
+}
+
+/** Refresh each course outline once per panel session; overlapping page changes share the request. */
+function ensureCourse(slug) {
+  if (!courseRequests.has(slug)) courseRequests.set(slug, downloadCourse(slug));
+  return courseRequests.get(slug);
+}
+
+async function loadWorker(targetCourse, queue) {
+  while (queue.length > 0) {
+    const { module, lecture } = queue.shift();
+    try {
+      const passages = await fetchTranscript(targetCourse, module, lecture);
+      // Saving each lecture immediately makes an interrupted load resume where it stopped.
+      await chrome.storage.local.set({ [lectureKey(targetCourse.slug, lecture.id)]: { lectureId: lecture.id, passages } });
+    } catch (error) {
+      failedLectures.set(lecture.id, { name: lecture.name, message: error.message });
+      console.warn("Transcript failed", { lecture: lecture.name, error: error.message });
+    }
+    loading.done += 1;
+    updateStatus();
+  }
+}
+
+/** Download every transcript the course is still missing, current chapter first. */
+async function loadMissingLectures(targetCourse) {
+  // One course at a time; the check at the end picks up a course opened meanwhile.
+  if (loading) return;
+  const queue = missingLectures(targetCourse, moduleId, library.loadedLectures, failedLectures);
+  if (queue.length === 0) return;
+  loading = { slug: targetCourse.slug, done: 0, total: queue.length };
+  console.info("Loading transcripts", { course: targetCourse.slug, lectures: queue.length });
+  updateStatus();
+  const workers = [];
+  for (let index = 0; index < LOAD_CONCURRENCY; index += 1) workers.push(loadWorker(targetCourse, queue));
+  await Promise.all(workers);
+  console.info("Transcripts loaded", { course: targetCourse.slug, failed: failedLectures.size });
+  loading = null;
+  await loadLibrary();
+  if (course && course.slug !== targetCourse.slug) await loadMissingLectures(course);
 }
 
 async function refreshContext() {
-  if (closed || refreshing) return;
-  refreshing = true;
-  try {
-    const next = await command("GET_CONTEXT");
-    // Do not rebuild controls and collapse expanded results on every polling tick.
-    const changed = contextLoading || JSON.stringify({ ...next, indexedAt: "" }) !== JSON.stringify({ ...context, indexedAt: "" });
-    let nextKey = "";
-    if (next) nextKey = next.url + "|" + (next.moduleUrl || "");
-    if (nextKey !== contextKey) {
-      readEpoch += 1;
-      loadComplete = false;
-      if (loadingResource) {
-        await command("STOP_LOADING");
-        if (!paused) await command("RESUME_LOADING");
-      }
-      contextKey = nextKey;
-      scope.replaceChildren();
-      failedResources.clear();
-      document.querySelector("#error-list").replaceChildren();
-      document.querySelector("#load-errors").hidden = true;
+  contextVersion += 1;
+  const version = contextVersion;
+  const [tab] = await chrome.tabs.query({ active: true, windowId });
+  // tab.url is only visible for Coursera tabs (host permission), so other sites read as "no course".
+  let nextContext = null;
+  if (tab?.url) nextContext = parseCourseUrl(tab.url);
+  let nextCourse = null;
+  let nextError = "";
+  if (nextContext?.type === "course") {
+    try {
+      nextCourse = await ensureCourse(nextContext.slug);
+    } catch (error) {
+      // Offline or signed out: keep searching the saved copy when there is one.
+      nextCourse = library.courses.get(nextContext.slug) || null;
+      nextError = "Could not reach Coursera: " + error.message;
+      console.warn("Course outline failed", { slug: nextContext.slug, error: error.message });
     }
-    context = next;
-    contextLoading = false;
-    if (changed) await loadLibrary();
-    if (!context) {
-      setStatus("Open a Coursera course to connect automatically.");
-      if (!loadingResource) await command("CLOSE_READER");
-    }
-    else if (context.type === "dashboard" && scope.value === "all") setStatus("Choose a course, or search across material already loaded from your courses.");
-    // Keep context polling independent from slow background transcript loading.
-    loadNextResource().catch(error => setStatus(error.message, true));
-  } catch (error) {
-    context = null;
-    contextLoading = false;
-    renderLibrary();
-    setStatus("Waiting for the Coursera page to finish loading… " + error.message, true);
-  } finally {
-    refreshing = false;
   }
+  if (version !== contextVersion) return;
+  pageContext = nextContext;
+  course = nextCourse;
+  moduleId = currentModuleId(pageContext, course);
+  contextError = nextError;
+  connecting = false;
+  renderLibrary();
+  if (course && !contextError) await loadMissingLectures(course);
 }
 
-pause.addEventListener("click", async () => {
-  paused = !paused;
-  renderLibrary();
-  try {
-    if (paused) {
-      setStatus("Loading stopped. Saved material remains searchable.");
-      await command("STOP_LOADING");
-    } else {
-      await command("RESUME_LOADING");
-      await loadNextResource();
-    }
-  } catch (error) { setStatus(error.message, true); }
-});
-document.querySelector("#retry-loading").addEventListener("click", async () => {
-  failedResources.clear();
-  document.querySelector("#error-list").replaceChildren();
-  document.querySelector("#load-errors").hidden = true;
-  paused = false;
-  await command("RESUME_LOADING");
-  refreshContext();
+function refreshInBackground() {
+  refreshContext().catch(error => setStatus(error.message, true));
+}
+
+document.querySelector("#retry-loading").addEventListener("click", () => {
+  failedLectures.clear();
+  courseRequests.clear();
+  refreshInBackground();
 });
 query.addEventListener("input", renderResults);
-scope.addEventListener("change", async () => {
-  readEpoch += 1;
-  loadComplete = false;
-  if (loadingResource) {
-    await command("STOP_LOADING");
-    if (!paused) await command("RESUME_LOADING");
-  }
-  renderLibrary();
-  loadNextResource().catch(error => setStatus(error.message, true));
-});
+scope.addEventListener("change", renderLibrary);
 document.querySelector("#search-form").addEventListener("submit", event => { event.preventDefault(); renderResults(); });
 
 if (extensionAvailable) {
-  panelPort = chrome.runtime.connect({ name: "course-panel:" + sessionId });
-  panelPort.onMessage.addListener(message => {
-    if (message.type === "LOADING_STOPPED") {
-      paused = true;
-      updateLoadingState();
-      setStatus(message.reason);
-    }
-  });
-  panelPort.onDisconnect.addListener(() => {
-    closed = true;
-    clearInterval(pollTimer);
-    setStatus("Extension connection closed. Reopen this panel to reconnect.", true);
-  });
   windowId = (await chrome.windows.getCurrent()).id;
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local") loadLibrary().catch(error => setStatus(error.message, true));
+    if (area === "local") scheduleLibraryReload();
   });
-  await refreshContext();
-  pollTimer = setInterval(refreshContext, 2500);
-  window.addEventListener("pagehide", () => {
-    closed = true;
-    clearInterval(pollTimer);
-    panelPort.disconnect();
+  // Follow tab switches and in-page (SPA) navigation of this window's active tab.
+  chrome.tabs.onActivated.addListener(info => {
+    if (info.windowId === windowId) refreshInBackground();
   });
+  chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+    if (!tab.active || tab.windowId !== windowId) return;
+    if (changeInfo.url || changeInfo.status === "complete") refreshInBackground();
+  });
+  await loadLibrary();
+  refreshInBackground();
 } else {
-  contextLoading = false;
+  connecting = false;
   setStatus("Browser preview only. Load the extension in Chrome to follow your Coursera page.");
   renderLibrary();
 }
