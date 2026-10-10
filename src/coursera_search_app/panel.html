@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Course Compass</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <aside class="search-panel" aria-label="Course search">
+    <header class="panel-header"><img src="../../icons/icon32.png" width="32" height="32" alt=""><div><strong>Course Compass</strong><small>Your courses. Your local search index.</small></div><span class="live-badge">LIVE</span></header>
+    <section class="connection">
+      <div class="eyebrow">CONNECTED COURSE MATERIAL</div>
+      <h1 id="course-heading">Connecting to your course…</h1>
+      <p id="coverage">Course material loads automatically.</p>
+      <p id="operation-status" role="status" aria-live="polite">Reading your active Coursera page…</p>
+      <div class="index-actions"><button id="pause-loading" hidden>Stop loading</button></div>
+      <details id="load-errors" hidden><summary>Material that could not be loaded</summary><ul id="error-list"></ul><button id="retry-loading">Retry failed pages</button></details>
+    </section>
+    <form id="search-form"><label for="query">Search course material</label><div class="search-box"><span aria-hidden="true">⌕</span><input id="query" type="search" placeholder="Search this chapter…" autocomplete="off"><button type="submit" aria-label="Search">↵</button></div></form>
+    <div class="search-options"><label for="scope">Search in</label><select id="scope" disabled></select></div>
+    <div class="results-heading"><span id="result-count" aria-live="polite">Ready to search</span><span id="result-context" hidden>MiniSearch · Phrase first</span></div>
+    <div id="results" class="results"></div>
+    <footer class="panel-footer"><span class="status-dot"></span>Local course search · Stored on this device<span>0.1.0</span></footer>
+  </aside>
+  <script type="module" src="panel.js"></script>
+</body>
+</html>

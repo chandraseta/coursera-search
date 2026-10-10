@@ -1,0 +1,232 @@
+/* Course Compass side panel. Course blue, ink, cool gray and teal; timestamps connect results to lessons. */
+
+/* ---------- Tokens & base ---------- */
+:root {
+  --ink: #192d43;
+  --muted: #748293;
+  --blue: #235bd7;
+  --teal: #136d72;
+  --line: #e3e8ee;
+  --paper: #f5f7fa;
+  --highlight: #dbf1ec;
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: #fcfdfd;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+
+button, input, select { font: inherit; }
+button, select { cursor: pointer; }
+button {
+  color: inherit;
+  transition: background .15s, transform .15s;
+}
+button:hover { filter: brightness(.96); }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 3px solid #68a1f4;
+  outline-offset: 3px;
+}
+
+mark {
+  background: var(--highlight);
+  color: #235d5e;
+  border-radius: 2px;
+}
+
+.eyebrow {
+  font: 10px Consolas, monospace;
+  letter-spacing: 1.6px;
+  color: var(--muted);
+}
+
+/* ---------- Panel shell ---------- */
+.search-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  background: #fcfdfd;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.panel-header strong { font-size: 15px; letter-spacing: -.3px; }
+.panel-header small { display: block; font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+.live-badge {
+  margin-left: auto;
+  padding: 5px 7px;
+  border-radius: 4px;
+  font: 9px Consolas, monospace;
+  color: #176b60;
+  background: #e0f0eb;
+}
+
+.panel-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 9px;
+  color: #84969e;
+}
+.panel-footer > span:last-child { margin-left: auto; font-size: 8px; }
+.status-dot { width: 5px; height: 5px; border-radius: 50%; background: #5f9b8e; }
+
+/* ---------- Connection & loading status ---------- */
+.connection { padding: 22px 24px 16px; }
+.connection h1 { font: 600 23px "Segoe UI", sans-serif; letter-spacing: -.6px; margin: 12px 0; }
+.connection p { font-size: 11px; line-height: 1.7; color: #657d87; margin: 10px 0; }
+#operation-status[data-error="true"] { color: #a13c2f; }
+
+.index-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.index-actions button {
+  padding: 8px 10px;
+  border: 1px solid #b6cfcc;
+  border-radius: 6px;
+  background: #edf6f3;
+  color: #1e6863;
+  font-size: 11px;
+}
+.index-actions button:first-child { background: var(--teal); color: white; border-color: var(--teal); }
+
+#load-errors {
+  max-height: 110px;
+  overflow: auto;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #a13c2f;
+}
+
+/* ---------- Search form ---------- */
+#search-form { padding: 0 24px; }
+#search-form > label { display: block; font-size: 10px; color: #6d7f89; margin-bottom: 8px; }
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border: 1px solid #95b7b5;
+  border-radius: 9px;
+  background: white;
+  box-shadow: 0 0 0 3px #136d7205;
+}
+.search-box:focus-within { box-shadow: 0 0 0 3px #136d7220; }
+.search-box > span { font-size: 25px; color: var(--teal); }
+.search-box input {
+  flex: 1;
+  width: 0;
+  padding: 7px 0;
+  border: 0;
+  outline: none;
+  font-size: 12px;
+  color: var(--ink);
+  background: transparent;
+}
+.search-box button {
+  width: 29px;
+  height: 29px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--teal);
+  color: white;
+}
+
+.search-options {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 15px 24px 11px;
+  font-size: 10px;
+  color: #75838d;
+}
+.search-options select {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #3c545e;
+  font-size: 10px;
+}
+
+/* ---------- Results ---------- */
+.results-heading {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
+  font-size: 10px;
+  color: #8b979f;
+}
+.results-heading > span:first-child { color: #4b626c; font-weight: 600; }
+
+.results {
+  flex: 1;
+  min-height: 100px;
+  overflow: auto;
+  padding: 0 24px 15px;
+}
+
+.result-card { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.result-card:first-child { padding-top: 8px; }
+.result-card h3 { font-size: 14px; font-weight: 600; line-height: 1.6; margin: 10px 0 8px; letter-spacing: -.2px; }
+.result-meta { font: 10px Consolas, monospace; line-height: 1.7; color: #64808a; }
+
+/* Clamp long passages to four lines; "Read passage" shows the rest. */
+.excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.8;
+  color: #6b7b87;
+}
+
+.result-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.result-tags span { padding: 4px 7px; border-radius: 4px; font-size: 9px; background: #f0f3f5; color: #7b8992; }
+
+.passage-actions { display: flex; align-items: center; gap: 18px; margin-top: 13px; }
+.source-link { color: var(--teal); font-size: 11px; font-weight: 600; text-decoration: none; }
+.open-passage { padding: 0; border: 0; background: none; font-size: 11px; font-weight: 600; color: var(--teal); }
+
+.result-detail {
+  max-height: 240px;
+  overflow: auto;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 8px;
+  background: #edf5f3;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.empty-state { padding: 35px 8px; text-align: center; }
+.empty-state h3 { font-size: 16px; }
+.empty-state p { font-size: 12px; line-height: 1.9; color: var(--muted); }
+
+/* ---------- Responsive & accessibility ---------- */
+@media (max-height: 650px) {
+  .panel-header { padding: 12px 20px; }
+  .connection { padding: 12px 20px 8px; }
+  .connection .eyebrow { display: none; }
+  .connection h1 { font-size: 19px; margin: 5px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
