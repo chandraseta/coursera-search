@@ -19,14 +19,14 @@ A Chrome side-panel extension that searches your Coursera lecture transcripts lo
 ## Add to Chrome
 
 1. Open `chrome://extensions` and enable **Developer mode**.
-2. Click **Load unpacked** and select the repo root (the folder with `manifest.json`).
+2. Click **Load unpacked** and select the `web_app/` folder (the one with `manifest.json`).
 3. Pin Course Compass from the Extensions menu.
 
 After pulling new code, click **Reload** on the extension card and reopen the panel.
 
 ## Build (optional)
 
-No build step is required: the repo root is the extension. To produce a clean copy without docs and scripts (Node 16.7+):
+No build step is required: `web_app/` itself is the extension. To produce a clean copy without docs and scripts (Node 16.7+):
 
 ```bash
 node scripts/build.mjs
