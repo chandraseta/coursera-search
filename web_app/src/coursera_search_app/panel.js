@@ -1,7 +1,8 @@
 import { createPassageSearch, tokenize } from "./search.js";
 import { COURSE_KEY_PREFIX, lectureKey, summarizeLibrary } from "./library.js";
-import { currentModuleId, missingLectures, parseCourseUrl, scopedPassages, scopeOptions } from "./context.js";
+import { currentModuleId, lectureDirectory, missingLectures, parseCourseUrl, scopedPassages, scopeLectureIds, scopeOptions } from "./context.js";
 import { fetchCourse, fetchTranscript, seekToPassage } from "./coursera.js";
+import { backendAvailable, searchBackend } from "./backend.js";
 
 // ---------- Constants ----------
 // Parallel transcript downloads; enough to finish a course in seconds without hammering Coursera.
@@ -10,6 +11,12 @@ const LOAD_CONCURRENCY = 4;
 const LIBRARY_RELOAD_DELAY_MS = 400;
 const TAB_LOAD_TIMEOUT_MS = 25000;
 const MAX_RESULTS = 80;
+// The search server reranks with a cross-encoder (~1 s), so wait for a typing pause before asking it.
+const BACKEND_DEBOUNCE_MS = 350;
+const LOCAL_ENGINE_LABEL = "MiniSearch · Phrase first";
+const OFFLINE_ENGINE_LABEL = "MiniSearch · Search server offline";
+const UNINDEXED_ENGINE_LABEL = "MiniSearch · Course not in search server";
+const BACKEND_ENGINE_LABEL = "Hybrid search · Reranked";
 
 const query = document.querySelector("#query");
 const scope = document.querySelector("#scope");
@@ -33,6 +40,10 @@ let loading = null;
 const failedLectures = new Map();
 const courseRequests = new Map();
 let reloadTimer;
+// Whether the local search server answered; checked on start and on every page change.
+let backendReady = false;
+let backendTimer;
+let backendRequest = null;
 
 function setStatus(text, error = false) {
   status.textContent = text;
@@ -68,18 +79,80 @@ async function openPassage(passage) {
   return injection.result.positioned;
 }
 
+function localMatches(queryText) {
+  // An empty query is the start state, not a request to list the library.
+  if (!queryText) return [];
+  const available = scopedPassages(library.passages, pageContext, moduleId, scope.value);
+  return searchIndex.search(queryText, "all", new Set(available.map(passage => passage.id)));
+}
+
+/** Search with the server when it runs, otherwise (or for courses it has not indexed) with MiniSearch. */
 function renderResults() {
+  const queryText = query.value.trim();
+  clearTimeout(backendTimer);
+  backendRequest?.abort();
+  if (queryText) {
+    document.querySelector("#result-count").textContent = "Searching…";
+    backendTimer = setTimeout(() => runBackendSearch(queryText), BACKEND_DEBOUNCE_MS);
+    return;
+  }
+  renderMatches(localMatches(queryText), [], LOCAL_ENGINE_LABEL);
+}
+
+async function runBackendSearch(queryText) {
+  const request = new AbortController();
+  backendRequest = request;
+  const courses = new Map(library.courses);
+  if (course) courses.set(course.slug, course);
+  const itemIds = scopeLectureIds(pageContext, course, moduleId, scope.value, courses);
+  // Re-check a server that was offline, so starting it later needs no panel reload.
+  if (!backendReady) backendReady = await backendAvailable();
+  if (request.signal.aborted) return;
+  if (!backendReady) {
+    renderMatches(localMatches(queryText), [], OFFLINE_ENGINE_LABEL);
+    return;
+  }
+  try {
+    const found = await searchBackend(queryText, itemIds, lectureDirectory(courses), request.signal);
+    if (found.covered === 0) renderMatches(localMatches(queryText), [], UNINDEXED_ENGINE_LABEL);
+    else renderMatches(found.matches, found.keywords, BACKEND_ENGINE_LABEL);
+  } catch (error) {
+    if (request.signal.aborted) return;
+    backendReady = false;
+    console.warn("Search server failed; using local search", { error: error.message });
+    renderMatches(localMatches(queryText), [], OFFLINE_ENGINE_LABEL);
+  }
+}
+
+function renderRelatedKeywords(keywords) {
+  const related = document.querySelector("#related");
+  related.replaceChildren();
+  related.hidden = keywords.length === 0;
+  if (keywords.length === 0) return;
+  const label = document.createElement("span");
+  label.textContent = "Related";
+  related.append(label);
+  for (const keyword of keywords) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "related-chip";
+    chip.textContent = keyword;
+    chip.addEventListener("click", () => { query.value = keyword; renderResults(); });
+    related.append(chip);
+  }
+}
+
+function renderMatches(matches, keywords, engineLabel) {
   results.replaceChildren();
   const queryText = query.value.trim();
-  // An empty query is the start state, not a request to list the library.
-  let matches = [];
-  const available = scopedPassages(library.passages, pageContext, moduleId, scope.value);
-  if (queryText) matches = searchIndex.search(queryText, "all", new Set(available.map(passage => passage.id)));
   let resultLabel = `${matches.length} results`;
   if (matches.length === 1) resultLabel = "1 result";
   if (!queryText) resultLabel = "Ready to search";
   document.querySelector("#result-count").textContent = resultLabel;
-  document.querySelector("#result-context").hidden = !queryText;
+  const resultContext = document.querySelector("#result-context");
+  resultContext.textContent = engineLabel;
+  resultContext.hidden = !queryText;
+  renderRelatedKeywords(keywords);
   const terms = new Set(tokenize(queryText));
   if (matches.length === 0) {
     const empty = document.createElement("div");
@@ -328,6 +401,8 @@ async function refreshContext() {
 }
 
 function refreshInBackground() {
+  // Notice a search server started (or stopped) since the panel opened.
+  backendAvailable().then(ready => { backendReady = ready; });
   refreshContext().catch(error => setStatus(error.message, true));
 }
 
@@ -353,6 +428,8 @@ if (extensionAvailable) {
     if (!tab.active || tab.windowId !== windowId) return;
     if (changeInfo.url || changeInfo.status === "complete") refreshInBackground();
   });
+  backendReady = await backendAvailable();
+  console.info("Search server", { available: backendReady });
   await loadLibrary();
   refreshInBackground();
 } else {

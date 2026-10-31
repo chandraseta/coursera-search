@@ -365,3 +365,9 @@ $RECYCLE.BIN/
 
 # Windows shortcuts
 *.lnk
+
+### Project ###
+# Local Qdrant index, rebuilt by python -m search.indexing
+search/.index/
+# Native Qdrant server, dashboard and its storage (see search/README.md)
+tools/qdrant/

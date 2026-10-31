@@ -62,6 +62,41 @@ export function scopedPassages(passages, location, moduleId, scope) {
 }
 
 /**
+ * Lecture item ids a scope covers, for the search server's filter.
+ * Returns null for "all loaded courses", which the server reads as its whole index.
+ */
+export function scopeLectureIds(location, course, moduleId, scope, courses) {
+  if (!location) return [];
+  let modules;
+  if (location.type === "dashboard") {
+    if (scope === "all") return null;
+    modules = courses.get(scope)?.modules || [];
+  } else {
+    if (!course) return [];
+    modules = course.modules;
+    if (scope === "chapter") modules = modules.filter(module => module.id === moduleId);
+  }
+  const ids = [];
+  for (const module of modules) {
+    for (const lecture of module.lectures) ids.push(lecture.id);
+  }
+  return ids;
+}
+
+/** Map every known lecture item id to its name and link in the course the user opened. */
+export function lectureDirectory(courses) {
+  const lectures = new Map();
+  for (const course of courses.values()) {
+    for (const module of course.modules) {
+      for (const lecture of module.lectures) {
+        lectures.set(lecture.id, { name: lecture.name, url: lecture.url, courseSlug: course.slug, courseName: course.name });
+      }
+    }
+  }
+  return lectures;
+}
+
+/**
  * Lectures whose transcripts are not saved yet, current chapter first.
  * Returns [{ module, lecture }]; lectures in `failed` wait for an explicit retry.
  */

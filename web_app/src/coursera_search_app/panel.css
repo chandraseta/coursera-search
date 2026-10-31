@@ -162,6 +162,19 @@ mark {
 }
 .results-heading > span:first-child { color: #4b626c; font-weight: 600; }
 
+/* Suggestions from the search server; clicking one searches for it. */
+.related-keywords { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 24px 12px; }
+.related-keywords > span { font-size: 10px; color: #8b979f; margin-right: 2px; }
+.related-chip {
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--highlight);
+  color: var(--teal);
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .results {
   flex: 1;
   min-height: 100px;
