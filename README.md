@@ -2,11 +2,12 @@
 
 Search Coursera lecture transcripts by meaning, not just by keyword, right from a Chrome side panel.
 
-The repo has three parts:
+The repo has four parts:
 
 | Path | Role |
 |---|---|
 | `data/` | Scraped transcripts for *Text Retrieval* and *Text Mining and Analytics* |
+| `evaluation/` | Offline benchmark scripts, test queries, relevance judgments, and retrieval metrics |
 | `search/` | Python search server: BM25 + embedding search in a local Qdrant index, cross-encoder reranking, related keywords ([details](search/README.md)) |
 | `web_app/` | Course Compass, the Chrome extension that calls the server ([details](web_app/README.md)) |
 
@@ -114,6 +115,31 @@ extension downloads from Coursera for the open course and saves in Chrome storag
   (`k=1.2`, `b=0.7`, `d=0.5`).
 - **Limits:** no synonyms, embeddings or related keywords, so long natural-language questions often return nothing.
   Use a few topic words instead (e.g. `smoothing zero probability`).
+
+## Evaluation
+We compared five retrieval methods on the scraped Text Retrieval and Text Mining transcripts: the extension’s MiniSearch baseline, BM25, dense semantic search, hybrid search (BM25 + dense via RRF), and hybrid search with cross-encoder reranking.
+
+The evaluation uses 20 queries (10 per course), including exact keywords, natural-language questions, and paraphrased queries. Each method searches the same passages within the query’s course and returns up to 10 results. Relevance was rated 0 (not relevant), 1 (partially relevant), or 2 (highly relevant).
+
+### Run the evaluation
+Stop the search server if it is running so the evaluation script can access the local index.
+Run the following commands:
+
+
+```bash
+python evaluation/evaluate.py
+python evaluation/metrics.py
+```
+
+- **evaluation/queries.json**: test queries and their courses
+- **evaluation/minisearch_runner.mjs**: runs the original extension’s MiniSearch logic on the shared evaluation passages (requires Node.js 18+)
+- **evaluation/evaluate.py**: runs all five methods and saves the top-10 results to evaluation/results/
+- **evaluation/relevance_judgments.csv**: judged query–passage pairs used to calculate metrics
+- **evaluation/metrics.py**: calculates Precision@5, Success@5, MRR@10, MAP@10, and nDCG@10
+The metrics are saved in evaluation/results/metrics/, including overall, per-query, per-course, and per-query-type CSV summaries. Only grade 2 counts as relevant for the binary metrics; nDCG uses all three grades.
+
+For a fair comparison, MiniSearch uses the same passage boundaries as the other methods rather than the original extension’s native chunking. The pooled relevance labels may miss relevant passages that none of the methods retrieved, so MAP and nDCG should be interpreted as pool-based estimates.
+
 
 ## Command-line search
 
