@@ -1,0 +1,101 @@
+﻿Query ID,Query,Course,Query Type,Method,First Relevant Rank,Relevant@5,Returned@10,Precision@5,Success@5,MRR@10,MAP@10_pooled,nDCG@10_pooled
+Q01,term frequency,text-retrieval,exact_keyword,minisearch,1,4,10,0.8,1,1.0,0.6392857142857142,0.8407472285877448
+Q01,term frequency,text-retrieval,exact_keyword,bm25,1,4,10,0.8,1,1.0,0.44375,0.7108462327450923
+Q01,term frequency,text-retrieval,exact_keyword,dense,1,3,10,0.6,1,1.0,0.425,0.6984196471931711
+Q01,term frequency,text-retrieval,exact_keyword,hybrid,1,3,10,0.6,1,1.0,0.4464285714285714,0.7089531941194376
+Q01,term frequency,text-retrieval,exact_keyword,hybrid_rerank,1,3,10,0.6,1,1.0,0.5913690476190475,0.8222271723959897
+Q02,how many times a word appears in a document,text-retrieval,paraphrase_conceptual,minisearch,,0,0,0.0,0,0.0,0.0,0.0
+Q02,how many times a word appears in a document,text-retrieval,paraphrase_conceptual,bm25,4,1,10,0.2,1,0.25,0.1,0.30093117687424514
+Q02,how many times a word appears in a document,text-retrieval,paraphrase_conceptual,dense,1,3,10,0.6,1,1.0,0.55,0.6892216405939243
+Q02,how many times a word appears in a document,text-retrieval,paraphrase_conceptual,hybrid,1,4,10,0.8,1,1.0,0.6433333333333333,0.7291712614155546
+Q02,how many times a word appears in a document,text-retrieval,paraphrase_conceptual,hybrid_rerank,1,3,10,0.6,1,1.0,0.6342857142857143,0.7849070476508063
+Q03,document length normalization,text-retrieval,exact_keyword,minisearch,1,3,10,0.6,1,1.0,0.312962962962963,0.7328863212662468
+Q03,document length normalization,text-retrieval,exact_keyword,bm25,1,4,10,0.8,1,1.0,0.45535714285714285,0.7831821384179247
+Q03,document length normalization,text-retrieval,exact_keyword,dense,1,4,10,0.8,1,1.0,0.46527777777777773,0.7865383696708016
+Q03,document length normalization,text-retrieval,exact_keyword,hybrid,1,5,10,1.0,1,1.0,0.5305555555555556,0.8525377246567915
+Q03,document length normalization,text-retrieval,exact_keyword,hybrid_rerank,1,5,10,1.0,1,1.0,0.4880952380952381,0.7917199243085454
+Q04,how to prevent long documents from getting unfairly high scores,text-retrieval,paraphrase_conceptual,minisearch,,0,0,0.0,0,0.0,0.0,0.0
+Q04,how to prevent long documents from getting unfairly high scores,text-retrieval,paraphrase_conceptual,bm25,2,1,10,0.2,1,0.5,0.19345238095238093,0.423749886528698
+Q04,how to prevent long documents from getting unfairly high scores,text-retrieval,paraphrase_conceptual,dense,2,2,10,0.4,1,0.5,0.24999999999999997,0.41109912070817045
+Q04,how to prevent long documents from getting unfairly high scores,text-retrieval,paraphrase_conceptual,hybrid,1,3,10,0.6,1,1.0,0.5535714285714285,0.7160339189472106
+Q04,how to prevent long documents from getting unfairly high scores,text-retrieval,paraphrase_conceptual,hybrid_rerank,1,4,10,0.8,1,1.0,0.5916666666666667,0.7304300435059816
+Q05,inverted index construction,text-retrieval,exact_keyword,minisearch,1,3,3,0.6,1,1.0,0.375,0.5134569079204455
+Q05,inverted index construction,text-retrieval,exact_keyword,bm25,1,4,10,0.8,1,1.0,0.6726190476190477,0.7986928555151827
+Q05,inverted index construction,text-retrieval,exact_keyword,dense,1,3,10,0.6,1,1.0,0.375,0.608633100868499
+Q05,inverted index construction,text-retrieval,exact_keyword,hybrid,1,2,10,0.4,1,1.0,0.4533730158730158,0.6915907222104517
+Q05,inverted index construction,text-retrieval,exact_keyword,hybrid_rerank,1,3,10,0.6,1,1.0,0.4756944444444444,0.6453002736381218
+Q06,how to build an index when the dataset is too large to fit in memory,text-retrieval,natural_language,minisearch,,0,0,0.0,0,0.0,0.0,0.0
+Q06,how to build an index when the dataset is too large to fit in memory,text-retrieval,natural_language,bm25,1,2,10,0.4,1,1.0,0.34027777777777773,0.5858846656508288
+Q06,how to build an index when the dataset is too large to fit in memory,text-retrieval,natural_language,dense,1,3,10,0.6,1,1.0,0.5324074074074074,0.6702083874414919
+Q06,how to build an index when the dataset is too large to fit in memory,text-retrieval,natural_language,hybrid,1,2,10,0.4,1,1.0,0.5833333333333334,0.7617025350872375
+Q06,how to build an index when the dataset is too large to fit in memory,text-retrieval,natural_language,hybrid_rerank,1,4,10,0.8,1,1.0,0.5361111111111111,0.7045838720464687
+Q07,how do we know which retrieval method works better,text-retrieval,natural_language,minisearch,1,3,3,0.6,1,1.0,0.2727272727272727,0.46900009332067477
+Q07,how do we know which retrieval method works better,text-retrieval,natural_language,bm25,1,4,10,0.8,1,1.0,0.511904761904762,0.8019503276307798
+Q07,how do we know which retrieval method works better,text-retrieval,natural_language,dense,1,4,10,0.8,1,1.0,0.34545454545454546,0.5541432109622958
+Q07,how do we know which retrieval method works better,text-retrieval,natural_language,hybrid,1,4,10,0.8,1,1.0,0.5,0.7084409501232899
+Q07,how do we know which retrieval method works better,text-retrieval,natural_language,hybrid_rerank,1,4,10,0.8,1,1.0,0.6514069264069263,0.8705535336325771
+Q08,relevance feedback in vector space model,text-retrieval,exact_keyword,minisearch,1,1,1,0.2,1,1.0,0.1111111111111111,0.22984017502812992
+Q08,relevance feedback in vector space model,text-retrieval,exact_keyword,bm25,1,5,10,1.0,1,1.0,0.8765432098765432,0.9295160949111005
+Q08,relevance feedback in vector space model,text-retrieval,exact_keyword,dense,1,3,10,0.6,1,1.0,0.369047619047619,0.5777435879273217
+Q08,relevance feedback in vector space model,text-retrieval,exact_keyword,hybrid,1,4,10,0.8,1,1.0,0.5728395061728394,0.7795634430561054
+Q08,relevance feedback in vector space model,text-retrieval,exact_keyword,hybrid_rerank,1,5,10,1.0,1,1.0,0.7777777777777778,0.8833902369830162
+Q09,use relevant documents to improve future search results,text-retrieval,paraphrase_conceptual,minisearch,,0,0,0.0,0,0.0,0.0,0.0
+Q09,use relevant documents to improve future search results,text-retrieval,paraphrase_conceptual,bm25,3,2,10,0.4,1,0.3333333333333333,0.41005291005291006,0.5730306068988705
+Q09,use relevant documents to improve future search results,text-retrieval,paraphrase_conceptual,dense,1,2,10,0.4,1,1.0,0.4047619047619048,0.6243262472734132
+Q09,use relevant documents to improve future search results,text-retrieval,paraphrase_conceptual,hybrid,1,4,10,0.8,1,1.0,0.5361111111111111,0.6867137561795982
+Q09,use relevant documents to improve future search results,text-retrieval,paraphrase_conceptual,hybrid_rerank,1,3,10,0.6,1,1.0,0.6342592592592592,0.8079586731430397
+Q10,how does a search engine collect pages from the web,text-retrieval,natural_language,minisearch,,0,0,0.0,0,0.0,0.0,0.0
+Q10,how does a search engine collect pages from the web,text-retrieval,natural_language,bm25,2,2,10,0.4,1,0.5,0.2714285714285714,0.47306892418347235
+Q10,how does a search engine collect pages from the web,text-retrieval,natural_language,dense,1,3,10,0.6,1,1.0,0.37142857142857144,0.5546406709327603
+Q10,how does a search engine collect pages from the web,text-retrieval,natural_language,hybrid,1,3,10,0.6,1,1.0,0.37142857142857144,0.5863096353940034
+Q10,how does a search engine collect pages from the web,text-retrieval,natural_language,hybrid_rerank,1,2,10,0.4,1,1.0,0.2993197278911564,0.5039399436762
+Q11,mutual information,text-mining,exact_keyword,minisearch,1,5,10,1.0,1,1.0,0.7692307692307693,1.0
+Q11,mutual information,text-mining,exact_keyword,bm25,1,5,10,1.0,1,1.0,0.5384615384615384,0.845044436455125
+Q11,mutual information,text-mining,exact_keyword,dense,1,5,10,1.0,1,1.0,0.6,0.8863992957602966
+Q11,mutual information,text-mining,exact_keyword,hybrid,1,5,10,1.0,1,1.0,0.6846153846153846,0.933745776545611
+Q11,mutual information,text-mining,exact_keyword,hybrid_rerank,1,5,10,1.0,1,1.0,0.6153846153846154,0.9134166588977729
+Q12,how can we find words that occur in similar contexts,text-mining,paraphrase_conceptual,minisearch,,0,0,0.0,0,0.0,0.0,0.0
+Q12,how can we find words that occur in similar contexts,text-mining,paraphrase_conceptual,bm25,1,5,10,1.0,1,1.0,0.508068783068783,0.884113699148598
+Q12,how can we find words that occur in similar contexts,text-mining,paraphrase_conceptual,dense,1,4,10,0.8,1,1.0,0.2961111111111111,0.737626120362894
+Q12,how can we find words that occur in similar contexts,text-mining,paraphrase_conceptual,hybrid,1,4,10,0.8,1,1.0,0.43947089947089946,0.8743705652481898
+Q12,how can we find words that occur in similar contexts,text-mining,paraphrase_conceptual,hybrid_rerank,1,5,10,1.0,1,1.0,0.5680687830687831,0.9477344873475498
+Q13,latent dirichlet allocation,text-mining,exact_keyword,minisearch,1,2,2,0.4,1,1.0,0.2,0.3589542101716347
+Q13,latent dirichlet allocation,text-mining,exact_keyword,bm25,1,4,10,0.8,1,1.0,0.5583333333333333,0.7793642598565784
+Q13,latent dirichlet allocation,text-mining,exact_keyword,dense,1,3,10,0.6,1,1.0,0.3083333333333333,0.6024474440001916
+Q13,latent dirichlet allocation,text-mining,exact_keyword,hybrid,1,4,10,0.8,1,1.0,0.40499999999999997,0.7129195791030424
+Q13,latent dirichlet allocation,text-mining,exact_keyword,hybrid_rerank,1,3,10,0.6,1,1.0,0.4491666666666666,0.7336831102354265
+Q14,how can hidden variables help estimate a probabilistic mixture model,text-mining,paraphrase_conceptual,minisearch,,0,0,0.0,0,0.0,0.0,0.0
+Q14,how can hidden variables help estimate a probabilistic mixture model,text-mining,paraphrase_conceptual,bm25,1,5,10,1.0,1,1.0,0.975,0.9957591943893841
+Q14,how can hidden variables help estimate a probabilistic mixture model,text-mining,paraphrase_conceptual,dense,3,1,10,0.2,1,0.3333333333333333,0.07291666666666666,0.4717452778805082
+Q14,how can hidden variables help estimate a probabilistic mixture model,text-mining,paraphrase_conceptual,hybrid,1,2,10,0.4,1,1.0,0.3625,0.7052332193042212
+Q14,how can hidden variables help estimate a probabilistic mixture model,text-mining,paraphrase_conceptual,hybrid_rerank,1,4,10,0.8,1,1.0,0.6830357142857143,0.8806376148079431
+Q15,how do we evaluate whether text clusters are good,text-mining,natural_language,minisearch,,0,0,0.0,0,0.0,0.0,0.0
+Q15,how do we evaluate whether text clusters are good,text-mining,natural_language,bm25,2,2,10,0.4,1,0.5,0.275,0.5681965712640672
+Q15,how do we evaluate whether text clusters are good,text-mining,natural_language,dense,1,3,10,0.6,1,1.0,0.6,0.7072637930026286
+Q15,how do we evaluate whether text clusters are good,text-mining,natural_language,hybrid,1,2,10,0.4,1,1.0,0.48571428571428565,0.7006239203126112
+Q15,how do we evaluate whether text clusters are good,text-mining,natural_language,hybrid_rerank,1,4,10,0.8,1,1.0,0.6433333333333333,0.8161868864739931
+Q16,sentiment classification,text-mining,exact_keyword,minisearch,1,4,7,0.8,1,1.0,0.8,0.8021050181410327
+Q16,sentiment classification,text-mining,exact_keyword,bm25,1,3,10,0.6,1,1.0,0.7142857142857142,0.7863930137655729
+Q16,sentiment classification,text-mining,exact_keyword,dense,2,4,10,0.8,1,0.5,0.5433333333333333,0.6483233609554652
+Q16,sentiment classification,text-mining,exact_keyword,hybrid,1,3,10,0.6,1,1.0,0.7333333333333333,0.8082349097493435
+Q16,sentiment classification,text-mining,exact_keyword,hybrid_rerank,1,2,10,0.4,1,1.0,0.5549999999999999,0.7031040147056602
+Q17,how to infer ratings for specific aspects of a hotel from written reviews,text-mining,paraphrase_conceptual,minisearch,,0,0,0.0,0,0.0,0.0,0.0
+Q17,how to infer ratings for specific aspects of a hotel from written reviews,text-mining,paraphrase_conceptual,bm25,1,4,10,0.8,1,1.0,0.47121693121693115,0.8905202757957813
+Q17,how to infer ratings for specific aspects of a hotel from written reviews,text-mining,paraphrase_conceptual,dense,1,5,10,1.0,1,1.0,0.6666666666666666,1.0
+Q17,how to infer ratings for specific aspects of a hotel from written reviews,text-mining,paraphrase_conceptual,hybrid,1,5,10,1.0,1,1.0,0.6666666666666666,1.0
+Q17,how to infer ratings for specific aspects of a hotel from written reviews,text-mining,paraphrase_conceptual,hybrid_rerank,1,4,10,0.8,1,1.0,0.5436243386243386,0.9368077570869662
+Q18,how can a classifier assign documents to predefined categories,text-mining,natural_language,minisearch,,0,0,0.0,0,0.0,0.0,0.0
+Q18,how can a classifier assign documents to predefined categories,text-mining,natural_language,bm25,1,5,10,1.0,1,1.0,0.6888888888888889,0.9048032373092418
+Q18,how can a classifier assign documents to predefined categories,text-mining,natural_language,dense,1,5,10,1.0,1,1.0,0.6928210678210678,0.9053206285482486
+Q18,how can a classifier assign documents to predefined categories,text-mining,natural_language,hybrid,1,5,10,1.0,1,1.0,0.9090909090909091,1.0
+Q18,how can a classifier assign documents to predefined categories,text-mining,natural_language,hybrid_rerank,1,4,10,0.8,1,1.0,0.7413059163059162,0.9368077570869662
+Q19,text-based prediction,text-mining,exact_keyword,minisearch,1,4,10,0.8,1,1.0,0.41888888888888887,0.8501591578697533
+Q19,text-based prediction,text-mining,exact_keyword,bm25,1,4,10,0.8,1,1.0,0.47121693121693115,0.8905202757957813
+Q19,text-based prediction,text-mining,exact_keyword,dense,1,4,10,0.8,1,1.0,0.3722222222222222,0.7116179486056782
+Q19,text-based prediction,text-mining,exact_keyword,hybrid,1,5,10,1.0,1,1.0,0.5116666666666666,0.8824665955977139
+Q19,text-based prediction,text-mining,exact_keyword,hybrid_rerank,1,4,10,0.8,1,1.0,0.46103174603174596,0.8457846345480339
+Q20,how can social network connections improve topic discovery,text-mining,paraphrase_conceptual,minisearch,,0,0,0.0,0,0.0,0.0,0.0
+Q20,how can social network connections improve topic discovery,text-mining,paraphrase_conceptual,bm25,1,4,10,0.8,1,1.0,0.7142857142857143,0.880286470348936
+Q20,how can social network connections improve topic discovery,text-mining,paraphrase_conceptual,dense,1,4,10,0.8,1,1.0,0.7854166666666667,0.8487241055359299
+Q20,how can social network connections improve topic discovery,text-mining,paraphrase_conceptual,hybrid,1,5,10,1.0,1,1.0,0.875,0.8765920334495382
+Q20,how can social network connections improve topic discovery,text-mining,paraphrase_conceptual,hybrid_rerank,1,5,10,1.0,1,1.0,0.859375,0.8990592616715064

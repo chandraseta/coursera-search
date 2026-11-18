@@ -1,0 +1,16 @@
+﻿Query Type,Method,Queries,Precision@5,Success@5,MRR@10,MAP@10_pooled,nDCG@10_pooled
+exact_keyword,bm25,8,0.825,1.0,1.0,0.5913,0.8154
+exact_keyword,dense,8,0.725,1.0,0.9375,0.4323,0.69
+exact_keyword,hybrid,8,0.775,1.0,1.0,0.5422,0.7963
+exact_keyword,hybrid_rerank,8,0.75,1.0,1.0,0.5517,0.7923
+exact_keyword,minisearch,8,0.65,1.0,1.0,0.4533,0.666
+natural_language,bm25,5,0.6,1.0,0.8,0.4175,0.6668
+natural_language,dense,5,0.72,1.0,1.0,0.5084,0.6783
+natural_language,hybrid,5,0.64,1.0,1.0,0.5699,0.7514
+natural_language,hybrid_rerank,5,0.72,1.0,1.0,0.5743,0.7664
+natural_language,minisearch,5,0.12,0.2,0.2,0.0545,0.0938
+paraphrase_conceptual,bm25,7,0.6286,1.0,0.7262,0.4817,0.7069
+paraphrase_conceptual,dense,7,0.6,1.0,0.8333,0.4323,0.6832
+paraphrase_conceptual,hybrid,7,0.7714,1.0,1.0,0.5824,0.7983
+paraphrase_conceptual,hybrid_rerank,7,0.8,1.0,1.0,0.6449,0.8554
+paraphrase_conceptual,minisearch,7,0.0,0.0,0.0,0.0,0.0

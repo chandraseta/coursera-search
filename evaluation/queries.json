@@ -1,0 +1,232 @@
+[
+  {
+    "id": "Q01",
+    "query": "term frequency",
+    "type": "exact_keyword",
+    "course": "text-retrieval",
+    "topic": "Term frequency and term weighting",
+    "candidate_lectures": [
+      "Lesson 2.1: Vector Space Model - Improved Instantiation",
+      "Lesson 2.2: TF Transformation"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q02",
+    "query": "how many times a word appears in a document",
+    "type": "paraphrase_conceptual",
+    "course": "text-retrieval",
+    "topic": "Term frequency (count of a term in a document)",
+    "candidate_lectures": [
+      "Lesson 1.4: Overview of Text Retrieval Methods",
+      "Lesson 2.2: TF Transformation"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q03",
+    "query": "document length normalization",
+    "type": "exact_keyword",
+    "course": "text-retrieval",
+    "topic": "Document length normalization in retrieval ranking",
+    "candidate_lectures": [
+      "Lesson 2.3: Doc Length Normalization"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q04",
+    "query": "how to prevent long documents from getting unfairly high scores",
+    "type": "paraphrase_conceptual",
+    "course": "text-retrieval",
+    "topic": "Document length normalization / length bias",
+    "candidate_lectures": [
+      "Lesson 2.3: Doc Length Normalization"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q05",
+    "query": "inverted index construction",
+    "type": "exact_keyword",
+    "course": "text-retrieval",
+    "topic": "Inverted index construction",
+    "candidate_lectures": [
+      "Lesson 2.5: System Implementation - Inverted Index Construction"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q06",
+    "query": "how to build an index when the dataset is too large to fit in memory",
+    "type": "natural_language",
+    "course": "text-retrieval",
+    "topic": "External-memory construction of inverted indexes",
+    "candidate_lectures": [
+      "Lesson 2.5: System Implementation - Inverted Index Construction"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q07",
+    "query": "how do we know which retrieval method works better",
+    "type": "natural_language",
+    "course": "text-retrieval",
+    "topic": "Evaluation and comparison of text retrieval systems",
+    "candidate_lectures": [
+      "Lesson 3.1: Evaluation of TR Systems",
+      "Lesson 3.2: Evaluation of TR Systems - Basic Measures"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q08",
+    "query": "relevance feedback in vector space model",
+    "type": "exact_keyword",
+    "course": "text-retrieval",
+    "topic": "Relevance feedback in vector space models (Rocchio)",
+    "candidate_lectures": [
+      "Lesson 5.2: Feedback in Vector Space Model - Rocchio"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q09",
+    "query": "use relevant documents to improve future search results",
+    "type": "paraphrase_conceptual",
+    "course": "text-retrieval",
+    "topic": "Relevance feedback and query refinement",
+    "candidate_lectures": [
+      "Lesson 5.1: Feedback in Text Retrieval",
+      "Lesson 5.2: Feedback in Vector Space Model - Rocchio"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q10",
+    "query": "how does a search engine collect pages from the web",
+    "type": "natural_language",
+    "course": "text-retrieval",
+    "topic": "Web crawling and page collection",
+    "candidate_lectures": [
+      "Lesson 5.4: Web Search: Introduction & Web Crawler"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q11",
+    "query": "mutual information",
+    "type": "exact_keyword",
+    "course": "text-mining",
+    "topic": "Mutual information for word associations",
+    "candidate_lectures": [
+      "2.3 Syntagmatic Relation Discovery: Mutual Information: Part 1",
+      "2.4 Syntagmatic Relation Discovery: Mutual Information: Part 2"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q12",
+    "query": "how can we find words that occur in similar contexts",
+    "type": "paraphrase_conceptual",
+    "course": "text-mining",
+    "topic": "Paradigmatic word relations and context similarity",
+    "candidate_lectures": [
+      "1.8 Paradigmatic Relation Discovery Part 1",
+      "1.9 Paradigmatic Relation Discovery Part 2"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q13",
+    "query": "latent dirichlet allocation",
+    "type": "exact_keyword",
+    "course": "text-mining",
+    "topic": "Latent Dirichlet Allocation (LDA)",
+    "candidate_lectures": [
+      "3.9 Latent Dirichlet Allocation (LDA): Part 1",
+      "3.10 Latent Dirichlet Allocation (LDA): Part 2"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q14",
+    "query": "how can hidden variables help estimate a probabilistic mixture model",
+    "type": "paraphrase_conceptual",
+    "course": "text-mining",
+    "topic": "Expectation-Maximization (EM) for mixture models",
+    "candidate_lectures": [
+      "3.4 Probabilistic Topic Models: Expectation-Maximization Algorithm: Part 1",
+      "3.5 Probabilistic Topic Models: Expectation-Maximization Algorithm: Part 2"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q15",
+    "query": "how do we evaluate whether text clusters are good",
+    "type": "natural_language",
+    "course": "text-mining",
+    "topic": "Evaluation of text clustering",
+    "candidate_lectures": [
+      "4.6 Text Clustering: Evaluation"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q16",
+    "query": "sentiment classification",
+    "type": "exact_keyword",
+    "course": "text-mining",
+    "topic": "Sentiment classification of opinions",
+    "candidate_lectures": [
+      "5.6 Opinion Mining and Sentiment Analysis: Sentiment Classification"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q17",
+    "query": "how to infer ratings for specific aspects of a hotel from written reviews",
+    "type": "paraphrase_conceptual",
+    "course": "text-mining",
+    "topic": "Latent aspect rating analysis of reviews",
+    "candidate_lectures": [
+      "6.1 Opinion Mining and Sentiment Analysis: Latent Aspect Rating Analysis Part 1",
+      "6.2 Opinion Mining and Sentiment Analysis: Latent Aspect Rating Analysis Part 2"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q18",
+    "query": "how can a classifier assign documents to predefined categories",
+    "type": "natural_language",
+    "course": "text-mining",
+    "topic": "Text categorization / supervised document classification",
+    "candidate_lectures": [
+      "4.7 Text Categorization: Motivation",
+      "4.8 Text Categorization: Methods"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q19",
+    "query": "text-based prediction",
+    "type": "exact_keyword",
+    "course": "text-mining",
+    "topic": "Prediction of real-world variables from text",
+    "candidate_lectures": [
+      "6.3 Text-Based Prediction"
+    ],
+    "relevant_passages": []
+  },
+  {
+    "id": "Q20",
+    "query": "how can social network connections improve topic discovery",
+    "type": "paraphrase_conceptual",
+    "course": "text-mining",
+    "topic": "Contextual text mining with social network context",
+    "candidate_lectures": [
+      "6.6 Contextual Text Mining: Mining Topics with Social Network Context"
+    ],
+    "relevant_passages": []
+  }
+]

@@ -1,0 +1,6 @@
+﻿Method,Queries,Precision@5,Success@5,MRR@10,MAP@10_pooled,nDCG@10_pooled
+minisearch,20,0.29,0.45,0.45,0.195,0.2899
+bm25,20,0.7,1.0,0.8542,0.5095,0.7403
+dense,20,0.68,1.0,0.9167,0.4513,0.6847
+hybrid,20,0.74,1.0,1.0,0.5632,0.7858
+hybrid_rerank,20,0.76,1.0,1.0,0.59,0.8079
