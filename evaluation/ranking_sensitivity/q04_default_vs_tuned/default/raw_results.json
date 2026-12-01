@@ -1,0 +1,144 @@
+[
+  {
+    "id": "Q04",
+    "query": "how to prevent long documents from getting unfairly high scores",
+    "type": "paraphrase_conceptual",
+    "course": "text-retrieval",
+    "topic": "Document length normalization / length bias",
+    "candidate_lectures": [
+      "Lesson 2.3: Doc Length Normalization"
+    ],
+    "relevant_passages": [],
+    "results": {
+      "minisearch": [],
+      "bm25": [
+        {
+          "id": "510"
+        },
+        {
+          "id": "101"
+        },
+        {
+          "id": "160"
+        },
+        {
+          "id": "211"
+        },
+        {
+          "id": "466"
+        },
+        {
+          "id": "366"
+        },
+        {
+          "id": "172"
+        },
+        {
+          "id": "174"
+        },
+        {
+          "id": "167"
+        },
+        {
+          "id": "131"
+        }
+      ],
+      "dense": [
+        {
+          "id": "231"
+        },
+        {
+          "id": "453"
+        },
+        {
+          "id": "173"
+        },
+        {
+          "id": "255"
+        },
+        {
+          "id": "253"
+        },
+        {
+          "id": "364"
+        },
+        {
+          "id": "262"
+        },
+        {
+          "id": "84"
+        },
+        {
+          "id": "189"
+        },
+        {
+          "id": "161"
+        }
+      ],
+      "hybrid": [
+        {
+          "id": "172"
+        },
+        {
+          "id": "174"
+        },
+        {
+          "id": "160"
+        },
+        {
+          "id": "453"
+        },
+        {
+          "id": "255"
+        },
+        {
+          "id": "211"
+        },
+        {
+          "id": "101"
+        },
+        {
+          "id": "366"
+        },
+        {
+          "id": "465"
+        },
+        {
+          "id": "253"
+        }
+      ],
+      "hybrid_rerank": [
+        {
+          "id": "172"
+        },
+        {
+          "id": "174"
+        },
+        {
+          "id": "160"
+        },
+        {
+          "id": "453"
+        },
+        {
+          "id": "189"
+        },
+        {
+          "id": "81"
+        },
+        {
+          "id": "366"
+        },
+        {
+          "id": "257"
+        },
+        {
+          "id": "466"
+        },
+        {
+          "id": "211"
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "default": {
+    "k1": 1.2,
+    "b": 0.75,
+    "dense_title_weight": 0.0
+  },
+  "tuned": {
+    "k1": 2.0,
+    "b": 0.75,
+    "dense_title_weight": 0.15
+  },
+  "shared": {
+    "retrieval_depth_per_branch": 50,
+    "rrf_k": 60,
+    "rerank_pool": 30
+  }
+}

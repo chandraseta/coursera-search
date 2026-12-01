@@ -17,20 +17,33 @@ embedding search, reranking and related keywords.
 ## Requirements
 
 - Python 3.10+
-- Google Chrome 116+
+- Desktop Google Chrome 116+ for the extension
 - A Coursera account enrolled in the course you want to search
+
+Chrome on iOS and iPadOS cannot load the extension.
 
 ## Run it locally
 
 ### 1. Install
 
-From the repo folder:
+From the repo folder, run the commands for your shell.
+
+**macOS, Linux, or WSL**:
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate           # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
+
+**Windows PowerShell**:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+In PowerShell, use `.\.venv\Scripts\python.exe` for the remaining `python` commands.
 
 ### 2. Build the index and run the server
 
@@ -120,6 +133,14 @@ extension downloads from Coursera for the open course and saves in Chrome storag
 We compared five retrieval methods on the scraped Text Retrieval and Text Mining transcripts: the extension’s MiniSearch baseline, BM25, dense semantic search, hybrid search (BM25 + dense via RRF), and hybrid search with cross-encoder reranking.
 
 The evaluation uses 20 queries (10 per course), including exact keywords, natural-language questions, and paraphrased queries. Each method searches the same passages within the query’s course and returns up to 10 results. Relevance was rated 0 (not relevant), 1 (partially relevant), or 2 (highly relevant).
+
+### Q04 follow-up
+
+We reran the document-length normalization query with a higher BM25 `k1` and
+a 15% dense lecture-title weight. Across the same 30 judgments, reranked hybrid
+led on MAP@10 and nDCG@10 at the default settings, and hybrid led on both after
+the adjustment. See the [Q04 ranking sensitivity evaluation](evaluation/ranking_sensitivity/README.md)
+for the settings, judgments, and results.
 
 ### Run the evaluation
 Stop the search server if it is running so the evaluation script can access the local index.
