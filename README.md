@@ -6,7 +6,7 @@ The repo has four parts:
 
 | Path | Role |
 |---|---|
-| `data/` | Scraped transcripts for *Text Retrieval* and *Text Mining and Analytics* |
+| `scraper/` | Downloads the transcripts for *Text Retrieval* and *Text Mining and Analytics* into `data/` (not included in the repo) |
 | `evaluation/` | Offline benchmark scripts, test queries, relevance judgments, and retrieval metrics |
 | `search/` | Python search server: BM25 + embedding search in a local Qdrant index, cross-encoder reranking, related keywords ([details](search/README.md)) |
 | `web_app/` | Course Compass, the Chrome extension that calls the server ([details](web_app/README.md)) |
@@ -45,7 +45,17 @@ python -m venv .venv
 
 In PowerShell, use `.\.venv\Scripts\python.exe` for the remaining `python` commands.
 
-### 2. Build the index and run the server
+### 2. Download the transcripts
+
+The transcripts are not included in the repo. Download them from Coursera once (about 4 minutes; no Coursera login needed):
+
+```bash
+python scraper/download_transcripts.py
+```
+
+This saves the 100 lectures of both courses to `data/`: `lectures.jsonl` (one line per lecture), `cues.jsonl` (one line per caption line, with start and end times) and the original `.vtt`/`.txt` captions in `data/raw/`. Running it again skips lectures that are already downloaded.
+
+### 3. Build the index and run the server
 
 Build the search index once (about 3 minutes on CPU; the embedding models download on the first run):
 
@@ -61,7 +71,7 @@ python -m search.server
 
 Wait for `Search demo on http://localhost:8000`. You can try a search at http://localhost:8000.
 
-### 3. Add the Chrome extension
+### 4. Add the Chrome extension
 
 1. Open `chrome://extensions` and turn on **Developer mode** (top right).
 2. Click **Load unpacked** and select the `web_app/` folder.

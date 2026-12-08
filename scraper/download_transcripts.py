@@ -103,7 +103,7 @@ def parse_vtt(text):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--slug", nargs="+", default=["text-retrieval", "text-mining"])
-    parser.add_argument("--out", default=Path(__file__).resolve().parent / "data")
+    parser.add_argument("--out", default=Path(__file__).resolve().parent.parent / "data")
     args = parser.parse_args()
 
     out_dir = Path(args.out)
